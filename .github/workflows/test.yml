@@ -71,7 +71,7 @@ jobs:
 
       - name: Publish all modules to Maven Local with signing
         run: >
-          ./gradlew --no-daemon --stacktrace
+          ./gradlew --no-daemon --stacktrace --max-workers=1
           -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
           -Psigning.secretKeyRingFile="${{ runner.temp }}/signing-key.gpg"
           -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
