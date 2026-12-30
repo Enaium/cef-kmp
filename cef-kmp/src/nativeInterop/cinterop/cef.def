@@ -1,0 +1,9 @@
+package = cn.enaium.cef.capi
+headers = cef_all.h
+compilerOpts = -DCEF_API_VERSION=999999
+# Entries are resolved dynamically from the CEF distribution at runtime
+# (dlopen / LoadLibrary), so no libcef linker flags are recorded in the klib.
+# The static loader shim needs the platform dynamic-loading library.
+linkerOpts.osx = -framework CoreFoundation
+linkerOpts.linux = -ldl
+linkerOpts.mingw = -lkernel32

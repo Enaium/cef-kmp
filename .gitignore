@@ -1,0 +1,11 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+.DS_Store
+
+# Downloaded CEF binary distributions and build outputs.
+cef-kmp/build/
+cef-kmp/cef/

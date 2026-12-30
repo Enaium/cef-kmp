@@ -1,0 +1,36 @@
+[versions]
+kotlin = "2.4.21"
+compose = "1.13.0"
+compencil = "0.1.6"
+compencilPlugin = "0.1.1"
+vanniktechMavenPublish = "0.37.0"
+jna = "5.19.1"
+atomicfu = "0.33.0"
+coroutines = "1.11.0"
+junit = "5.11.0"
+junitPlatform = "1.11.0"
+
+[libraries]
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+
+compencil-runtime = { module = "cn.enaium.compencil:runtime", version.ref = "compencil" }
+compencil-ui = { module = "cn.enaium.compencil:ui", version.ref = "compencil" }
+compencil-foundation = { module = "cn.enaium.compencil:foundation", version.ref = "compencil" }
+compencil-graphics = { module = "cn.enaium.compencil:graphics", version.ref = "compencil" }
+compencil-geometry = { module = "cn.enaium.compencil:geometry", version.ref = "compencil" }
+compencil-material3 = { module = "cn.enaium.compencil:material3", version.ref = "compencil" }
+compencil-platform-sdl = { module = "cn.enaium.compencil:platform-sdl", version.ref = "compencil" }
+compencil-thorvg = { module = "cn.enaium.compencil:thorvg", version.ref = "compencil" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.compose", version.ref = "compose" }
+compencil-compiler = { id = "cn.enaium.compencil.compiler", version.ref = "compencilPlugin" }
+vanniktech-maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechMavenPublish" }
