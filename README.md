@@ -18,7 +18,7 @@ Kotlin Multiplatform bindings for the [Chromium Embedded Framework](https://bitb
 
 ## Requirements
 
-- JDK 21+ (verified with OpenJDK 26).
+- JDK 26 (required to run Gradle with the Compencil Gradle plugin; bytecode target remains 21).
 - Network access on first build, to download the pinned CEF minimal distribution from
   `https://cef-builds.spotifycdn.com/` (SHA-1 verified, cached under `cef-kmp/build/cef/downloads/`).
 - A C compiler + ar for the host platform (macOS: Xcode command line tools; Linux: gcc/clang;
