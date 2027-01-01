@@ -9,7 +9,7 @@ plugins {
 allprojects {
     group = "cn.enaium.cef"
     // <wrapper release>-cef.<pinned CEF release>
-    version = "1.0.0-cef.158.0.7"
+    version = "1.0.1-cef.158.0.7"
 }
 
 // Maven publishing is configured in :cef-kmp, :compose and :compencil with the

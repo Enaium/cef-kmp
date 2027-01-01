@@ -138,7 +138,7 @@ ORG_GRADLE_PROJECT_mavenCentralPassword=<token-password> \
 | `MAVEN_CENTRAL_USERNAME` | Sonatype Central Portal user-token username (publish workflow). |
 | `MAVEN_CENTRAL_PASSWORD` | Sonatype Central Portal user-token password (publish workflow). |
 
-Coordinates (group `cn.enaium.cef`, version `1.0.0-cef.158.0.7`):
+Coordinates (group `cn.enaium.cef`, version `1.0.1-cef.158.0.7`):
 
 - `cef-kmp` (root KMP metadata) plus `cef-kmp-jvm`, `cef-kmp-macosarm64`, `cef-kmp-macosx64`,
   `cef-kmp-linuxx64`, `cef-kmp-linuxarm64`, `cef-kmp-mingwx64` (klib + `cinterop-cef` klib).
@@ -169,6 +169,13 @@ release layout relative to a distribution root:
 - `Resources/` only on macOS when present (macOS resources live inside the framework bundle),
 - `LICENSE.txt` / `CREDITS.html`,
 - `cef_helper` / `cef_helper.exe` when it has been built by `:cef-kmp:buildCefHelper<Platform>`.
+
+On Linux, CEF 158's official `*_minimal` archives ship unstripped `libcef.so` with ~1-2 GiB of DWARF
+debug sections (`1.49 GiB` x64 / `2.54 GiB` arm64). Before packing, `packCefReleaseLinux64` /
+`packCefReleaseLinuxarm64` strip a staged copy of `Release/libcef.so` and
+`Release/libvk_swiftshader.so` with the matching cross `strip --strip-debug --strip-unneeded`, which
+keeps the dynamic symbol table intact and reduces each Linux 7z attachment from ~250-300 MiB to
+~100 MiB.
 
 The attachments are attached in `cef-kmp/build.gradle.kts` via:
 

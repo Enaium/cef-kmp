@@ -328,7 +328,32 @@ fun findSevenZip(): String? {
     ).firstOrNull { File(it).isFile }
 }
 
+fun copyAttributes(source: File, targetDir: File) {
+    val process = ProcessBuilder("cp", "-a", source.absolutePath, targetDir.absolutePath).inheritIO().start()
+    check(process.waitFor() == 0) { "Could not copy $source to $targetDir" }
+}
+
+fun findStripTool(platform: String): String? {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = System.getProperty("os.arch").lowercase()
+    val candidates: List<String> = when (platform) {
+        "linux64" -> buildList<String> {
+            if (os.contains("linux") && (arch == "x86_64" || arch == "amd64")) add("strip")
+            add("x86_64-linux-gnu-strip")
+            add("x86_64-unknown-linux-gnu-strip")
+        }
+        "linuxarm64" -> buildList<String> {
+            if (os.contains("linux") && (arch == "aarch64" || arch == "arm64")) add("strip")
+            add("aarch64-linux-gnu-strip")
+            add("aarch64-unknown-linux-gnu-strip")
+        }
+        else -> return null
+    }
+    return findTool(*candidates.toTypedArray())
+}
+
 val cefAttachmentDir = layout.buildDirectory.dir("cef-attachments").get().asFile
+val cefStagingDir = layout.buildDirectory.dir("cef-staging").get().asFile
 
 val packCefReleaseTasks = cefArchives.keys.associateWith { platform ->
     val distDir = cefDistDir(platform)
@@ -356,34 +381,94 @@ val packCefReleaseTasks = cefArchives.keys.associateWith { platform ->
                 "7-Zip CLI not found (looked for 7zz, 7z, 7za and SEVEN_ZIP). " +
                     "Install 7-Zip or set SEVEN_ZIP to package CEF release attachments.",
             )
-            val items = buildList {
-                add("Release")
-                // Windows/Linux resources are staged into Release/ beside libcef;
-                // macOS resources live inside the framework bundle.
-                if (platform.startsWith("macos") && File(distDir, "Resources").isDirectory) add("Resources")
-                for (name in listOf("LICENSE.txt", "CREDITS.html", "cef_helper", "cef_helper.exe")) {
-                    if (File(distDir, name).isFile) add(name)
+            val stripTool = if (platform.startsWith("linux")) findStripTool(platform) else null
+            if (platform.startsWith("linux") && stripTool == null) {
+                logger.warn(
+                    "No ELF strip tool found for $platform; CEF 158 Linux libcef ships with ~1-2 GiB of " +
+                        "debug symbols and the 7z attachment will be much larger than necessary",
+                )
+            }
+            var packageDir = distDir
+            var stagingDir: File? = null
+            try {
+                if (stripTool != null && platform.startsWith("linux")) {
+                    // CEF 158's official Linux minimal archives ship unstripped libcef.so
+                    // (1.49 GiB x64 / 2.54 GiB arm64, mostly DWARF .debug_* sections).
+                    // Strip a staging copy so the published runtime stays ~100 MiB instead of ~300 MiB
+                    // without modifying the extracted distribution used by the native tests.
+                    val staging = File(cefStagingDir, platform)
+                    if (staging.exists() && !staging.deleteRecursively()) {
+                        error("Could not clean CEF staging directory: ${staging.absolutePath}")
+                    }
+                    check(staging.mkdirs() || staging.isDirectory) {
+                        "Could not create CEF staging directory: ${staging.absolutePath}"
+                    }
+                    copyAttributes(releaseDir, staging)
+                    val extras = listOf("LICENSE.txt", "CREDITS.html", "cef_helper")
+                        .map { File(distDir, it) }
+                        .filter { it.isFile }
+                    if (extras.isNotEmpty()) {
+                        val copyExtras = ProcessBuilder(
+                            listOf("cp", "-a") + extras.map { it.absolutePath } + staging.absolutePath,
+                        ).inheritIO().start()
+                        check(copyExtras.waitFor() == 0) {
+                            "Could not copy CEF metadata/helper into staging for $platform"
+                        }
+                    }
+                    val strippedDir = File(staging, "Release")
+                    for (name in listOf("libcef.so", "libvk_swiftshader.so")) {
+                        val binary = File(strippedDir, name)
+                        if (!binary.isFile) continue
+                        val before = binary.length()
+                        val strip = ProcessBuilder(
+                            stripTool,
+                            "--strip-debug",
+                            "--strip-unneeded",
+                            binary.absolutePath,
+                        ).inheritIO().start()
+                        check(strip.waitFor() == 0) {
+                            "Failed to strip $name for $platform (exit=${strip.exitValue()})"
+                        }
+                        logger.lifecycle(
+                            "Stripped $name for $platform: ${before / (1024 * 1024)} MiB -> " +
+                                "${binary.length() / (1024 * 1024)} MiB",
+                        )
+                    }
+                    stagingDir = staging
+                    packageDir = staging
                 }
-            }
-            cefAttachmentDir.mkdirs()
-            if (archiveFile.exists() && !archiveFile.delete()) {
-                error("Could not replace existing CEF attachment: ${archiveFile.absolutePath}")
-            }
-            val command = listOf(
-                sevenZip,
-                "a",
-                "-t7z",
-                "-m0=lzma2",
-                "-mx=9",
-                "-mmt=on",
-                "-bd",
-                "-y",
-                archiveFile.absolutePath,
-            ) + items
-            logger.lifecycle("Packing CEF $platform release with 7z (LZMA2, -mx=9): ${archiveFile.absolutePath}")
-            val process = ProcessBuilder(command).directory(distDir).inheritIO().start()
-            check(process.waitFor() == 0) {
-                "7-Zip failed to package CEF $platform release (exit=${process.exitValue()})"
+
+                val items = buildList {
+                    add("Release")
+                    // Windows/Linux resources are staged into Release/ beside libcef;
+                    // macOS resources live inside the framework bundle.
+                    if (platform.startsWith("macos") && File(packageDir, "Resources").isDirectory) add("Resources")
+                    for (name in listOf("LICENSE.txt", "CREDITS.html", "cef_helper", "cef_helper.exe")) {
+                        if (File(packageDir, name).isFile) add(name)
+                    }
+                }
+                cefAttachmentDir.mkdirs()
+                if (archiveFile.exists() && !archiveFile.delete()) {
+                    error("Could not replace existing CEF attachment: ${archiveFile.absolutePath}")
+                }
+                val command = listOf(
+                    sevenZip,
+                    "a",
+                    "-t7z",
+                    "-m0=lzma2",
+                    "-mx=9",
+                    "-mmt=on",
+                    "-bd",
+                    "-y",
+                    archiveFile.absolutePath,
+                ) + items
+                logger.lifecycle("Packing CEF $platform release with 7z (LZMA2, -mx=9): ${archiveFile.absolutePath}")
+                val process = ProcessBuilder(command).directory(packageDir).inheritIO().start()
+                check(process.waitFor() == 0) {
+                    "7-Zip failed to package CEF $platform release (exit=${process.exitValue()})"
+                }
+            } finally {
+                stagingDir?.deleteRecursively()
             }
         }
     }
