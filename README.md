@@ -138,7 +138,7 @@ ORG_GRADLE_PROJECT_mavenCentralPassword=<token-password> \
 | `MAVEN_CENTRAL_USERNAME` | Sonatype Central Portal user-token username (publish workflow). |
 | `MAVEN_CENTRAL_PASSWORD` | Sonatype Central Portal user-token password (publish workflow). |
 
-Coordinates (group `cn.enaium.cef`, version `1.0.1-cef.158.0.7`):
+Coordinates (group `cn.enaium.cef`, version `1.0.1-fixed.158.0.7`):
 
 - `cef-kmp` (root KMP metadata) plus `cef-kmp-jvm`, `cef-kmp-macosarm64`, `cef-kmp-macosx64`,
   `cef-kmp-linuxx64`, `cef-kmp-linuxarm64`, `cef-kmp-mingwx64` (klib + `cinterop-cef` klib).
